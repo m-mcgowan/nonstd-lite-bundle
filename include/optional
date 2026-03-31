@@ -15,10 +15,12 @@
 #  if !defined(NONSTD_LITE_NO_STD_INJECTION)
      namespace std {
          using nonstd::optional;
-         using nonstd::bad_optional_access;
          using nonstd::nullopt_t;
          using nonstd::nullopt;
          using nonstd::make_optional;
+#        if optional_CONFIG_NO_EXCEPTIONS == 0
+             using nonstd::bad_optional_access;
+#        endif
      }
 #  endif
 #endif

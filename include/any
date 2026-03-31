@@ -17,7 +17,9 @@
          using nonstd::any;
          using nonstd::any_cast;
          using nonstd::make_any;
-         using nonstd::bad_any_cast;
+#        if any_CONFIG_NO_EXCEPTIONS == 0
+             using nonstd::bad_any_cast;
+#        endif
      }
 #  endif
 #endif

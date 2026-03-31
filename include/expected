@@ -16,9 +16,11 @@
      namespace std {
          using nonstd::expected;
          using nonstd::unexpected;
-         using nonstd::bad_expected_access;
          using nonstd::unexpect_t;
          using nonstd::unexpect;
+#        if nsel_CONFIG_NO_EXCEPTIONS == 0
+             using nonstd::bad_expected_access;
+#        endif
      }
 #  endif
 #endif
