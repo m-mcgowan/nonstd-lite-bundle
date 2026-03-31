@@ -1,0 +1,31 @@
+// Polyfill <variant> — transparent replacement for platforms missing it.
+#ifndef NONSTD_POLYFILL_VARIANT_SHIM
+#define NONSTD_POLYFILL_VARIANT_SHIM
+
+#if defined(__has_include_next)
+#  if __has_include_next(<variant>)
+#    include_next <variant>
+#    define NONSTD_POLYFILL_VARIANT_HAS_REAL 1
+#  endif
+#endif
+
+#ifndef NONSTD_POLYFILL_VARIANT_HAS_REAL
+#  include "nonstd/variant.hpp"
+#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
+     namespace std {
+         using nonstd::variant;
+         using nonstd::monostate;
+         using nonstd::bad_variant_access;
+         using nonstd::variant_size;
+         using nonstd::variant_size_v;
+         using nonstd::variant_alternative;
+         using nonstd::variant_alternative_t;
+         using nonstd::get;
+         using nonstd::get_if;
+         using nonstd::holds_alternative;
+         using nonstd::visit;
+     }
+#  endif
+#endif
+
+#endif

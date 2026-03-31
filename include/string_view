@@ -1,0 +1,22 @@
+// Polyfill <string_view> — transparent replacement for platforms missing it.
+#ifndef NONSTD_POLYFILL_STRING_VIEW_SHIM
+#define NONSTD_POLYFILL_STRING_VIEW_SHIM
+
+#if defined(__has_include_next)
+#  if __has_include_next(<string_view>)
+#    include_next <string_view>
+#    define NONSTD_POLYFILL_STRING_VIEW_HAS_REAL 1
+#  endif
+#endif
+
+#ifndef NONSTD_POLYFILL_STRING_VIEW_HAS_REAL
+#  include "nonstd/string_view.hpp"
+#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
+     namespace std {
+         using nonstd::string_view;
+         using nonstd::basic_string_view;
+     }
+#  endif
+#endif
+
+#endif

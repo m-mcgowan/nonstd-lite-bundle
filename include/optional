@@ -1,0 +1,35 @@
+// Polyfill <optional> — transparent replacement for platforms missing it.
+//
+// If the real <optional> exists in the system include path, this header
+// includes it. Otherwise, provides nonstd::optional and injects into std::.
+//
+// Define NONSTD_LITE_NO_STD_INJECTION to disable std:: injection.
+
+#ifndef NONSTD_POLYFILL_OPTIONAL_SHIM
+#define NONSTD_POLYFILL_OPTIONAL_SHIM
+
+// Use __has_include to check for the REAL system <optional>.
+// Since this file IS named "optional", we need to check the next candidate.
+// include_next is a GCC/Clang extension that skips the current directory.
+#if defined(__has_include_next)
+#  if __has_include_next(<optional>)
+#    include_next <optional>
+#    define NONSTD_POLYFILL_OPTIONAL_HAS_REAL 1
+#  endif
+#endif
+
+#ifndef NONSTD_POLYFILL_OPTIONAL_HAS_REAL
+// No real <optional> found — use the polyfill
+#  include "nonstd/optional.hpp"
+#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
+     namespace std {
+         using nonstd::optional;
+         using nonstd::bad_optional_access;
+         using nonstd::nullopt_t;
+         using nonstd::nullopt;
+         using nonstd::make_optional;
+     }
+#  endif
+#endif
+
+#endif // NONSTD_POLYFILL_OPTIONAL_SHIM

@@ -1,0 +1,25 @@
+// Polyfill <cstddef> for platforms missing it (e.g. AVR).
+// Wraps <stddef.h> and injects into namespace std.
+#ifndef NONSTD_POLYFILL_CSTDDEF_SHIM
+#define NONSTD_POLYFILL_CSTDDEF_SHIM
+
+#if defined(__has_include_next)
+#  if __has_include_next(<cstddef>)
+#    include_next <cstddef>
+#    define NONSTD_POLYFILL_CSTDDEF_HAS_REAL 1
+#  endif
+#endif
+
+#ifndef NONSTD_POLYFILL_CSTDDEF_HAS_REAL
+#  include <stddef.h>
+#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
+     namespace std {
+         using ::ptrdiff_t;
+         using ::size_t;
+         using ::max_align_t;
+         typedef decltype(nullptr) nullptr_t;
+     }
+#  endif
+#endif
+
+#endif

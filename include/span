@@ -1,0 +1,22 @@
+// Polyfill <span> — transparent replacement for platforms missing it.
+#ifndef NONSTD_POLYFILL_SPAN_SHIM
+#define NONSTD_POLYFILL_SPAN_SHIM
+
+#if defined(__has_include_next)
+#  if __has_include_next(<span>)
+#    include_next <span>
+#    define NONSTD_POLYFILL_SPAN_HAS_REAL 1
+#  endif
+#endif
+
+#ifndef NONSTD_POLYFILL_SPAN_HAS_REAL
+#  include "nonstd/span.hpp"
+#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
+     namespace std {
+         using nonstd::span;
+         using nonstd::dynamic_extent;
+     }
+#  endif
+#endif
+
+#endif

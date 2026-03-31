@@ -1,0 +1,25 @@
+// Polyfill <expected> — transparent replacement for platforms missing it.
+#ifndef NONSTD_POLYFILL_EXPECTED_SHIM
+#define NONSTD_POLYFILL_EXPECTED_SHIM
+
+#if defined(__has_include_next)
+#  if __has_include_next(<expected>)
+#    include_next <expected>
+#    define NONSTD_POLYFILL_EXPECTED_HAS_REAL 1
+#  endif
+#endif
+
+#ifndef NONSTD_POLYFILL_EXPECTED_HAS_REAL
+#  include "nonstd/expected.hpp"
+#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
+     namespace std {
+         using nonstd::expected;
+         using nonstd::unexpected;
+         using nonstd::bad_expected_access;
+         using nonstd::unexpect_t;
+         using nonstd::unexpect;
+     }
+#  endif
+#endif
+
+#endif

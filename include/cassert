@@ -1,0 +1,17 @@
+// Polyfill <cassert> for platforms missing it (e.g. AVR).
+// Wraps <assert.h>.
+#ifndef NONSTD_POLYFILL_CASSERT_SHIM
+#define NONSTD_POLYFILL_CASSERT_SHIM
+
+#if defined(__has_include_next)
+#  if __has_include_next(<cassert>)
+#    include_next <cassert>
+#    define NONSTD_POLYFILL_CASSERT_HAS_REAL 1
+#  endif
+#endif
+
+#ifndef NONSTD_POLYFILL_CASSERT_HAS_REAL
+#  include <assert.h>
+#endif
+
+#endif

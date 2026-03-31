@@ -1,0 +1,24 @@
+// Polyfill <any> — transparent replacement for platforms missing it.
+#ifndef NONSTD_POLYFILL_ANY_SHIM
+#define NONSTD_POLYFILL_ANY_SHIM
+
+#if defined(__has_include_next)
+#  if __has_include_next(<any>)
+#    include_next <any>
+#    define NONSTD_POLYFILL_ANY_HAS_REAL 1
+#  endif
+#endif
+
+#ifndef NONSTD_POLYFILL_ANY_HAS_REAL
+#  include "nonstd/any.hpp"
+#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
+     namespace std {
+         using nonstd::any;
+         using nonstd::any_cast;
+         using nonstd::make_any;
+         using nonstd::bad_any_cast;
+     }
+#  endif
+#endif
+
+#endif
