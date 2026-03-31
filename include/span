@@ -1,8 +1,10 @@
 // Polyfill <span> — transparent replacement for platforms missing it.
+// span requires C++20. Even if the header file exists (gcc 12+), it may
+// not define std::span at lower standards.
 #ifndef NONSTD_POLYFILL_SPAN_SHIM
 #define NONSTD_POLYFILL_SPAN_SHIM
 
-#if defined(__has_include_next)
+#if defined(__has_include_next) && __cplusplus >= 202002L
 #  if __has_include_next(<span>)
 #    include_next <span>
 #    define NONSTD_POLYFILL_SPAN_HAS_REAL 1

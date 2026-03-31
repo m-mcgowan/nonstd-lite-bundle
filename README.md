@@ -2,27 +2,26 @@
 
 C++ standard library polyfills for embedded platforms, bundled for easy use with Arduino and PlatformIO.
 
-Provides `optional`, `string_view`, `variant`, `span`, `expected`, `any`, and `byte` on platforms where the C++17/20/23 standard library headers are missing (such as AVR Arduino).
+Provides `optional`, `string_view`, `variant`, `span`, `expected`, `any`, and `byte` on platforms where the C++17/20/23 standard library headers are missing. Write standard C++ and it just works — on every platform.
 
-## Credits
+## Quick Start
 
-This library is a convenience bundle of **Martin Moene's excellent [nonstd-lite](https://github.com/martinmoene/nonstd-lite) libraries**. All polyfill implementations are his work. This project simply packages them together with Arduino and PlatformIO library metadata for easy installation on embedded platforms.
+```cpp
+#include <optional>
+#include <string_view>
 
-| Library | Author | Version | License |
-|---------|--------|---------|---------|
-| [optional-lite](https://github.com/martinmoene/optional-lite) | Martin Moene | 3.6.0 | BSL-1.0 |
-| [string-view-lite](https://github.com/martinmoene/string-view-lite) | Martin Moene | 1.8.0 | BSL-1.0 |
-| [variant-lite](https://github.com/martinmoene/variant-lite) | Martin Moene | 3.0.0 | BSL-1.0 |
-| [span-lite](https://github.com/martinmoene/span-lite) | Martin Moene | 0.9.2 | BSL-1.0 |
-| [expected-lite](https://github.com/martinmoene/expected-lite) | Martin Moene | 0.9.0 | BSL-1.0 |
-| [any-lite](https://github.com/martinmoene/any-lite) | Martin Moene | 0.4.0 | BSL-1.0 |
-| [byte-lite](https://github.com/martinmoene/byte-lite) | Martin Moene | 0.3.0 | BSL-1.0 |
+std::optional<int> parse_int(std::string_view s) {
+    if (s.empty()) return std::nullopt;
+    int result = 0;
+    for (auto c : s) {
+        if (c < '0' || c > '9') return std::nullopt;
+        result = result * 10 + (c - '0');
+    }
+    return result;
+}
+```
 
-## Why?
-
-Many embedded platforms (AVR, some ARM boards) ship with incomplete C++ standard library support. Features like `std::optional` and `std::string_view` are missing even when the compiler supports the language features of C++17. This forces library authors to either avoid modern C++ vocabulary types or maintain platform-specific workarounds.
-
-The nonstd-lite libraries solve this with high-quality, header-only, C++11 polyfill implementations that auto-detect when the real `std::` implementation is available and defer to it. On platforms with full C++17 support (ESP32, modern STM32), `nonstd::optional` is just an alias for `std::optional` — zero overhead.
+This code compiles unchanged on ESP32 (uses real `std::optional`), STM32 (uses real `std::optional`), and platforms with incomplete standard libraries (uses polyfill, injected into `std::`).
 
 ## Installation
 
@@ -33,39 +32,51 @@ lib_deps = nonstd-lite-bundle
 
 **Arduino IDE:** Download this repository as a ZIP and install via *Sketch > Include Library > Add .ZIP Library*.
 
-## Usage
+## How It Works
 
-Include individual headers as needed:
+This library provides shim headers named `<optional>`, `<string_view>`, `<variant>`, `<span>`, `<expected>`, and `<any>`. When your code does `#include <optional>`:
+
+1. The compiler finds our shim header first (via the library include path)
+2. The shim checks if the real `<optional>` exists using `__has_include_next`
+3. **If it exists**: includes the real header — zero overhead, your code uses `std::optional` directly
+4. **If it doesn't**: includes the nonstd-lite polyfill and injects it into `namespace std`
+
+You write `std::optional`, `std::string_view`, etc. everywhere. The polyfill is invisible.
+
+### Disabling std:: injection
+
+If you prefer to use the `nonstd::` namespace explicitly (or encounter conflicts), define `NONSTD_LITE_NO_STD_INJECTION` before including any headers:
 
 ```cpp
+#define NONSTD_LITE_NO_STD_INJECTION
 #include <nonstd/optional.hpp>
-#include <nonstd/string_view.hpp>
 
-nonstd::optional<int> find_value(nonstd::string_view key) {
-    if (key == "answer") return 42;
-    return nonstd::nullopt;
-}
+nonstd::optional<int> value = 42;  // explicit namespace
 ```
 
-Or include everything:
+## Examples
 
-```cpp
-#include <nonstd-lite.hpp>
-```
+| Example | What it demonstrates |
+|---------|---------------------|
+| [optional_demo](examples/optional_demo/) | Parse-or-fail with `std::optional`, `value_or()` defaults |
+| [string_view_demo](examples/string_view_demo/) | Zero-allocation string operations, key-value parsing |
+| [variant_demo](examples/variant_demo/) | Type-safe sensor readings with `std::variant` |
+| [span_demo](examples/span_demo/) | Safe array views, subspans, size-aware buffer filling |
 
-### How auto-detection works
+## Platform Compatibility
 
-Each header checks `__cplusplus` and `__has_include` to determine if the real standard library header is available. If it is, `nonstd::optional` (etc.) becomes an alias for `std::optional`. If not, a standalone C++11 implementation is used.
+| Platform | Status | Notes |
+|----------|--------|-------|
+| ESP32-S3 (gcc 14) | Transparent | Real `std::` used — polyfill not activated |
+| STM32 F411RE (gcc 12) | Transparent | Real `std::` used |
+| RP2040 Pico (gcc 14) | Transparent | Real `std::` used |
+| AVR Arduino Uno (gcc 7) | Not yet supported | AVR's avr-libc lacks `<type_traits>`, `<utility>`, etc. which the polyfills depend on. See [avr-libstdcpp](https://github.com/modm-io/avr-libstdcpp) for a potential solution. |
 
-This means:
-- **On ESP32 (gcc 14, C++23):** `nonstd::optional` = `std::optional` (zero overhead)
-- **On AVR (gcc 7, C++17 but no STL):** `nonstd::optional` = polyfill implementation
-- **On desktop (any modern compiler):** `nonstd::optional` = `std::optional`
+## For Library Authors
 
-### For library authors
+Add this as a dependency so your library compiles on every platform:
 
-Add this as a dependency and use `nonstd::` types in your API. Your library will compile on every platform without requiring users to change their build settings:
-
+**library.json:**
 ```json
 {
     "dependencies": {
@@ -74,7 +85,39 @@ Add this as a dependency and use `nonstd::` types in your API. Your library will
 }
 ```
 
+Then use standard `std::` types in your API — `std::optional<T>`, `std::string_view`, `std::span<T>`. On platforms with full C++17 support, the polyfill is never activated. On platforms without, it kicks in automatically.
+
+### Using nonstd:: directly
+
+You can also include the nonstd-lite headers directly if you prefer explicit namespacing:
+
+```cpp
+#include <nonstd/optional.hpp>
+#include <nonstd/string_view.hpp>
+
+nonstd::optional<int> find(nonstd::string_view key);
+```
+
+The `nonstd::` types auto-alias to `std::` when the real implementation is available.
+
+## Credits
+
+This library is a convenience bundle of **[Martin Moene's](https://github.com/martinmoene) excellent [nonstd-lite](https://github.com/martinmoene/nonstd-lite) libraries**. All polyfill implementations are his work. This project packages them with Arduino/PlatformIO metadata and transparent `std::` shim headers.
+
+| Library | Version | Source |
+|---------|---------|--------|
+| [optional-lite](https://github.com/martinmoene/optional-lite) | 3.6.0 | BSL-1.0 |
+| [string-view-lite](https://github.com/martinmoene/string-view-lite) | 1.8.0 | BSL-1.0 |
+| [variant-lite](https://github.com/martinmoene/variant-lite) | 3.0.0 | BSL-1.0 |
+| [span-lite](https://github.com/martinmoene/span-lite) | 0.9.2 | BSL-1.0 |
+| [expected-lite](https://github.com/martinmoene/expected-lite) | 0.9.0 | BSL-1.0 |
+| [any-lite](https://github.com/martinmoene/any-lite) | 0.4.0 | BSL-1.0 |
+| [byte-lite](https://github.com/martinmoene/byte-lite) | 0.3.0 | BSL-1.0 |
+
+## Updating
+
+Run `scripts/update-headers.sh` to check for and download the latest upstream versions. Use `--check` to only report available updates without downloading.
+
 ## License
 
-Boost Software License 1.0 (BSL-1.0) — same as the upstream nonstd-lite libraries.
-See [LICENSE](LICENSE) for details.
+Boost Software License 1.0 (BSL-1.0) — same as the upstream nonstd-lite libraries. See [LICENSE](LICENSE).

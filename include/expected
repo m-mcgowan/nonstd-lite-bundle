@@ -1,8 +1,9 @@
 // Polyfill <expected> — transparent replacement for platforms missing it.
+// expected requires C++23.
 #ifndef NONSTD_POLYFILL_EXPECTED_SHIM
 #define NONSTD_POLYFILL_EXPECTED_SHIM
 
-#if defined(__has_include_next)
+#if defined(__has_include_next) && __cplusplus >= 202302L
 #  if __has_include_next(<expected>)
 #    include_next <expected>
 #    define NONSTD_POLYFILL_EXPECTED_HAS_REAL 1

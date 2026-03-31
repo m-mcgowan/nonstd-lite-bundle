@@ -1,8 +1,9 @@
 // Polyfill <variant> — transparent replacement for platforms missing it.
+// variant requires C++17.
 #ifndef NONSTD_POLYFILL_VARIANT_SHIM
 #define NONSTD_POLYFILL_VARIANT_SHIM
 
-#if defined(__has_include_next)
+#if defined(__has_include_next) && __cplusplus >= 201703L
 #  if __has_include_next(<variant>)
 #    include_next <variant>
 #    define NONSTD_POLYFILL_VARIANT_HAS_REAL 1

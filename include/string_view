@@ -1,8 +1,9 @@
 // Polyfill <string_view> — transparent replacement for platforms missing it.
+// string_view requires C++17.
 #ifndef NONSTD_POLYFILL_STRING_VIEW_SHIM
 #define NONSTD_POLYFILL_STRING_VIEW_SHIM
 
-#if defined(__has_include_next)
+#if defined(__has_include_next) && __cplusplus >= 201703L
 #  if __has_include_next(<string_view>)
 #    include_next <string_view>
 #    define NONSTD_POLYFILL_STRING_VIEW_HAS_REAL 1

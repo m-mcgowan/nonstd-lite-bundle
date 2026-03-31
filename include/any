@@ -1,8 +1,9 @@
 // Polyfill <any> — transparent replacement for platforms missing it.
+// any requires C++17.
 #ifndef NONSTD_POLYFILL_ANY_SHIM
 #define NONSTD_POLYFILL_ANY_SHIM
 
-#if defined(__has_include_next)
+#if defined(__has_include_next) && __cplusplus >= 201703L
 #  if __has_include_next(<any>)
 #    include_next <any>
 #    define NONSTD_POLYFILL_ANY_HAS_REAL 1
