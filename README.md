@@ -77,11 +77,28 @@ Tested across 11 Arduino ecosystem platforms with [embedded-cpp-compat-check](ht
 | Teensy 4.1 (i.MX RT1062) | **PASS** | c++11–c++20 |
 | Arduino Uno R4 Minima (RA4M1) | **PASS** | c++11–c++20 |
 | ESP32-S3 | **PASS** | c++11–c++23 |
-| AVR Arduino Uno | Not supported | avr-libc lacks `<type_traits>`, `<utility>` |
-| megaAVR Nano Every | Not supported | Same as AVR |
+| AVR Arduino Uno | **PASS** (with avr-libstdcpp) | c++17 |
+| megaAVR Nano Every | **PASS** (with avr-libstdcpp) | c++17 |
 | ESP8266 NodeMCU | **PASS** | c++17 (default only, cannot override) |
 
 On platforms with real standard library support (all ARM, ESP32, ESP8266), the shims are transparent — they delegate to the real `std::` headers via `__has_include_next`. The polyfill implementations only activate on platforms where the headers are missing.
+
+### AVR Setup
+
+AVR platforms (Arduino Uno, Nano Every) need [avr-libstdcpp](https://github.com/modm-io/avr-libstdcpp) to provide the base C++ standard library headers (`<type_traits>`, `<utility>`, etc.) that the polyfills depend on. AVR also requires C++17.
+
+**PlatformIO:**
+```ini
+lib_deps =
+    nonstd-lite-bundle
+    https://github.com/modm-io/avr-libstdcpp.git
+build_unflags = -std=gnu++11
+build_flags = -std=gnu++17
+```
+
+**Arduino IDE:** Install both nonstd-lite-bundle and avr-libstdcpp as ZIP libraries, and set `-std=gnu++17` via `platform.local.txt`.
+
+Note: `std::span` is not available on AVR (`span-lite` calls `std::terminate` which AVR doesn't provide). The other polyfills (optional, string_view, variant, expected, any, byte) all work.
 
 ## For Library Authors
 

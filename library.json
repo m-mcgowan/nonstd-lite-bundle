@@ -1,6 +1,6 @@
 {
     "name": "nonstd-lite-bundle",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Bundled C++ standard library polyfills for embedded platforms. Provides optional, string_view, variant, span, expected, any, and byte for platforms missing C++17/20/23 headers.",
     "keywords": "c++17, c++20, c++23, optional, string_view, variant, span, expected, polyfill, embedded, avr, stm32, esp32",
     "repository": {
