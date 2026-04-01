@@ -85,20 +85,19 @@ On platforms with real standard library support (all ARM, ESP32, ESP8266), the s
 
 ### AVR Setup
 
-AVR platforms (Arduino Uno, Nano Every) need [avr-libstdcpp](https://github.com/modm-io/avr-libstdcpp) to provide the base C++ standard library headers (`<type_traits>`, `<utility>`, etc.) that the polyfills depend on. AVR also requires C++17.
+AVR platforms (Arduino Uno, Nano Every) need [avr-libstdcpp](https://github.com/modm-io/avr-libstdcpp) to provide a C++ standard library. With avr-libstdcpp at C++17, `std::optional`, `std::string_view`, `std::variant` etc. work natively — no polyfill needed.
 
 **PlatformIO:**
 ```ini
 lib_deps =
-    nonstd-lite-bundle
     https://github.com/modm-io/avr-libstdcpp.git
 build_unflags = -std=gnu++11
 build_flags = -std=gnu++17
 ```
 
-**Arduino IDE:** Install both nonstd-lite-bundle and avr-libstdcpp as ZIP libraries, and set `-std=gnu++17` via `platform.local.txt`.
+**Arduino IDE:** Install avr-libstdcpp as a ZIP library and set `-std=gnu++17` via `platform.local.txt`.
 
-Note: `std::span` is not available on AVR (`span-lite` calls `std::terminate` which AVR doesn't provide). The other polyfills (optional, string_view, variant, expected, any, byte) all work.
+nonstd-lite-bundle is only needed on AVR if you want to write code at C++11/14 that uses C++17 vocabulary types via the `nonstd::` namespace. For most users, avr-libstdcpp alone is sufficient.
 
 ## For Library Authors
 
