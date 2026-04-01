@@ -79,9 +79,9 @@ Tested across 11 Arduino ecosystem platforms with [embedded-cpp-compat-check](ht
 | ESP32-S3 | **PASS** | c++11–c++23 |
 | AVR Arduino Uno | Not supported | avr-libc lacks `<type_traits>`, `<utility>` |
 | megaAVR Nano Every | Not supported | Same as AVR |
-| ESP8266 NodeMCU | Not supported | Framework has broken std library |
+| ESP8266 NodeMCU | **PASS** | c++17 (default only, cannot override) |
 
-On platforms with real standard library support (all ARM + ESP32), the shims are transparent — they delegate to the real `std::` headers via `__has_include_next`. The polyfill implementations only activate on platforms where the headers are missing.
+On platforms with real standard library support (all ARM, ESP32, ESP8266), the shims are transparent — they delegate to the real `std::` headers via `__has_include_next`. The polyfill implementations only activate on platforms where the headers are missing.
 
 ## For Library Authors
 
