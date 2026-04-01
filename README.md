@@ -65,12 +65,23 @@ nonstd::optional<int> value = 42;  // explicit namespace
 
 ## Platform Compatibility
 
-| Platform | Status | Notes |
-|----------|--------|-------|
-| ESP32-S3 (gcc 14) | Transparent | Real `std::` used — polyfill not activated |
-| STM32 F411RE (gcc 12) | Transparent | Real `std::` used |
-| RP2040 Pico (gcc 14) | Transparent | Real `std::` used |
-| AVR Arduino Uno (gcc 7) | Not yet supported | AVR's avr-libc lacks `<type_traits>`, `<utility>`, etc. which the polyfills depend on. See [avr-libstdcpp](https://github.com/modm-io/avr-libstdcpp) for a potential solution. |
+Tested across 11 Arduino ecosystem platforms with [embedded-cpp-compat-check](https://github.com/m-mcgowan/embedded-cpp-compat-check). All 4 examples pass at every supported C++ standard.
+
+| Platform | Status | Standards |
+|----------|--------|-----------|
+| STM32 Nucleo F411RE | **PASS** | c++11–c++20 |
+| Arduino Zero (SAMD21) | **PASS** | c++11–c++17 |
+| Adafruit Feather M4 (SAMD51) | **PASS** | c++11–c++17 |
+| Arduino Nano 33 BLE (nRF52840) | **PASS** | c++11–c++20 |
+| Raspberry Pi Pico (RP2040) | **PASS** | c++11–c++23 |
+| Teensy 4.1 (i.MX RT1062) | **PASS** | c++11–c++20 |
+| Arduino Uno R4 Minima (RA4M1) | **PASS** | c++11–c++20 |
+| ESP32-S3 | **PASS** | c++11–c++23 |
+| AVR Arduino Uno | Not supported | avr-libc lacks `<type_traits>`, `<utility>` |
+| megaAVR Nano Every | Not supported | Same as AVR |
+| ESP8266 NodeMCU | Not supported | Framework has broken std library |
+
+On platforms with real standard library support (all ARM + ESP32), the shims are transparent — they delegate to the real `std::` headers via `__has_include_next`. The polyfill implementations only activate on platforms where the headers are missing.
 
 ## For Library Authors
 
