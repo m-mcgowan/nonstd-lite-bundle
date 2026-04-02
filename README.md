@@ -83,6 +83,8 @@ Tested across 11 Arduino ecosystem platforms with [embedded-cpp-compat-check](ht
 
 On platforms with real standard library support (all ARM, ESP32, ESP8266), the shims are transparent — they delegate to the real `std::` headers via `__has_include_next`. The polyfill implementations only activate on platforms where the headers are missing.
 
+See **[Platform Setup Guide](docs/platform-setup.md)** for detailed per-platform instructions, including how to set the C++ standard and what libraries to add.
+
 ### AVR Setup
 
 AVR platforms (Arduino Uno, Nano Every) need [avr-libstdcpp](https://github.com/modm-io/avr-libstdcpp) to provide a C++ standard library. With avr-libstdcpp at C++17, `std::optional`, `std::string_view`, `std::variant` etc. work natively — no polyfill needed.
