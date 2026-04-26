@@ -44,7 +44,7 @@ for entry in "${LIBS[@]}"; do
         echo "  $lib: $current -> ${latest#v}"
         if [ "$CHECK_ONLY" = false ]; then
             url="https://raw.githubusercontent.com/martinmoene/${lib}/${latest}/include/nonstd/${header}"
-            curl -sL "$url" -o "include/nonstd/${header}"
+            curl -sL "$url" -o "include/nonstd-lite-impl/${header}"
             UPDATED+=("$lib:${latest#v}")
         fi
     fi
