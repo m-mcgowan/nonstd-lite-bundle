@@ -1,27 +1,40 @@
-// Polyfill <optional> — transparent replacement for platforms missing it.
-// optional requires C++17.
+// Polyfill <optional> — strict by default.
+//
+// std::optional is a C++17 feature. By default, this shim only makes
+// std::optional available at C++17 or later. Below C++17, std::optional
+// is intentionally NOT defined — use nonstd::optional via
+// <nonstd/optional.hpp> instead.
+//
+// Define NONSTD_LITE_PROMOTE_TO_STD to opt into pragmatic mode: inject
+// std::optional at any C++ standard. (Subject to include-search ordering;
+// see README for caveats.)
 #ifndef NONSTD_POLYFILL_OPTIONAL_SHIM
 #define NONSTD_POLYFILL_OPTIONAL_SHIM
 
-#if defined(__has_include_next) && __cplusplus >= 201703L
+#if __cplusplus >= 201703L || defined(NONSTD_LITE_PROMOTE_TO_STD)
+#  if defined(__has_include_next) && __cplusplus >= 201703L
+#    if __has_include_next(<optional>)
+#      include_next <optional>
+#      define NONSTD_POLYFILL_OPTIONAL_HAS_REAL 1
+#    endif
+#  endif
+#  ifndef NONSTD_POLYFILL_OPTIONAL_HAS_REAL
+#    include "nonstd/optional.hpp"
+#    if !defined(NONSTD_LITE_NO_STD_INJECTION)
+       namespace std {
+           using nonstd::optional;
+           using nonstd::nullopt_t;
+           using nonstd::nullopt;
+           using nonstd::make_optional;
+#          if optional_CONFIG_NO_EXCEPTIONS == 0
+               using nonstd::bad_optional_access;
+#          endif
+       }
+#    endif
+#  endif
+#elif defined(__has_include_next)
 #  if __has_include_next(<optional>)
 #    include_next <optional>
-#    define NONSTD_POLYFILL_OPTIONAL_HAS_REAL 1
-#  endif
-#endif
-
-#ifndef NONSTD_POLYFILL_OPTIONAL_HAS_REAL
-#  include "nonstd/optional.hpp"
-#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
-     namespace std {
-         using nonstd::optional;
-         using nonstd::nullopt_t;
-         using nonstd::nullopt;
-         using nonstd::make_optional;
-#        if optional_CONFIG_NO_EXCEPTIONS == 0
-             using nonstd::bad_optional_access;
-#        endif
-     }
 #  endif
 #endif
 

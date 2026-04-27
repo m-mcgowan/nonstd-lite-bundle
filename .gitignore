@@ -1,0 +1,12 @@
+# Build artifacts from compat-check / PlatformIO.
+# (No trailing slash so symlinks named .work — used to redirect compat-check's
+# default work-dir outside the source tree — also match.)
+.work
+.pio
+.pioenvs
+.piolibdeps
+
+# OS / editor
+.DS_Store
+*.swp
+*.swo

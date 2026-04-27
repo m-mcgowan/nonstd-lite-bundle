@@ -1,0 +1,27 @@
+// Polyfill <exception> for platforms that lack it (e.g. AVR with avr-libstdcpp).
+//
+// Provides minimal `std::terminate` via the C abort() function when the real
+// `<exception>` header is unavailable. This is enough to satisfy code that
+// references `std::terminate` for unrecoverable error paths (e.g. nonstd-lite
+// libraries' contract-violation handling under -fno-exceptions) without
+// pulling in the rest of the C++ exception machinery.
+#ifndef NONSTD_POLYFILL_EXCEPTION_SHIM
+#define NONSTD_POLYFILL_EXCEPTION_SHIM
+
+#if defined(__has_include_next)
+#  if __has_include_next(<exception>)
+#    include_next <exception>
+#    define NONSTD_POLYFILL_EXCEPTION_HAS_REAL 1
+#  endif
+#endif
+
+#ifndef NONSTD_POLYFILL_EXCEPTION_HAS_REAL
+#  include <stdlib.h>  // for abort
+#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
+     namespace std {
+         [[noreturn]] inline void terminate() noexcept { abort(); }
+     }
+#  endif
+#endif
+
+#endif

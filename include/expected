@@ -1,27 +1,40 @@
-// Polyfill <expected> — transparent replacement for platforms missing it.
-// expected requires C++23.
+// Polyfill <expected> — strict by default.
+//
+// std::expected is a C++23 feature. By default, this shim only makes
+// std::expected available at C++23 or later. Below C++23, std::expected
+// is intentionally NOT defined — use nonstd::expected via
+// <nonstd/expected.hpp> instead.
+//
+// Define NONSTD_LITE_PROMOTE_TO_STD to opt into pragmatic mode: inject
+// std::expected at any C++ standard. (Subject to include-search ordering;
+// see README for caveats.)
 #ifndef NONSTD_POLYFILL_EXPECTED_SHIM
 #define NONSTD_POLYFILL_EXPECTED_SHIM
 
-#if defined(__has_include_next) && __cplusplus >= 202302L
+#if __cplusplus >= 202302L || defined(NONSTD_LITE_PROMOTE_TO_STD)
+#  if defined(__has_include_next) && __cplusplus >= 202302L
+#    if __has_include_next(<expected>)
+#      include_next <expected>
+#      define NONSTD_POLYFILL_EXPECTED_HAS_REAL 1
+#    endif
+#  endif
+#  ifndef NONSTD_POLYFILL_EXPECTED_HAS_REAL
+#    include "nonstd/expected.hpp"
+#    if !defined(NONSTD_LITE_NO_STD_INJECTION)
+       namespace std {
+           using nonstd::expected;
+           using nonstd::unexpected;
+           using nonstd::unexpect_t;
+           using nonstd::unexpect;
+#          if nsel_CONFIG_NO_EXCEPTIONS == 0
+               using nonstd::bad_expected_access;
+#          endif
+       }
+#    endif
+#  endif
+#elif defined(__has_include_next)
 #  if __has_include_next(<expected>)
 #    include_next <expected>
-#    define NONSTD_POLYFILL_EXPECTED_HAS_REAL 1
-#  endif
-#endif
-
-#ifndef NONSTD_POLYFILL_EXPECTED_HAS_REAL
-#  include "nonstd/expected.hpp"
-#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
-     namespace std {
-         using nonstd::expected;
-         using nonstd::unexpected;
-         using nonstd::unexpect_t;
-         using nonstd::unexpect;
-#        if nsel_CONFIG_NO_EXCEPTIONS == 0
-             using nonstd::bad_expected_access;
-#        endif
-     }
 #  endif
 #endif
 

@@ -1,0 +1,60 @@
+// Polyfill <string> for platforms that lack the full standard <string>
+// (e.g. AVR + avr-libstdcpp). Provides std::char_traits — enough to satisfy
+// nonstd::string_view's template defaults — without requiring std::basic_string.
+//
+// If the real <string> exists on the include chain, we delegate to it.
+// If not (and we can find avr-libstdcpp's bits/char_traits.h on the chain),
+// we include that.
+#ifndef NONSTD_POLYFILL_STRING_SHIM
+#define NONSTD_POLYFILL_STRING_SHIM
+
+#if defined(__has_include_next)
+#  if __has_include_next(<string>)
+#    include_next <string>
+#    define NONSTD_POLYFILL_STRING_HAS_REAL 1
+#  endif
+#endif
+
+#ifndef NONSTD_POLYFILL_STRING_HAS_REAL
+#  if defined(__has_include) && __has_include(<bits/char_traits.h>)
+#    include <bits/char_traits.h>
+#  else
+     // Last-resort fallback: a minimal char_traits<char> that's enough for
+     // string_view's template defaults to compile.
+#    if !defined(NONSTD_LITE_NO_STD_INJECTION)
+#      include <string.h>  // for strlen, memcmp, memchr, memcpy
+       namespace std {
+           template<class CharT> struct char_traits;
+           template<> struct char_traits<char> {
+               using char_type = char;
+               using int_type = int;
+               using off_type = long;
+               using pos_type = long;
+               static constexpr size_t length(const char* s) {
+                   size_t n = 0; while (s && s[n]) ++n; return n;
+               }
+               static constexpr int compare(const char* a, const char* b, size_t n) {
+                   for (size_t i = 0; i < n; ++i) {
+                       if (a[i] < b[i]) return -1;
+                       if (a[i] > b[i]) return 1;
+                   }
+                   return 0;
+               }
+               static constexpr const char* find(const char* s, size_t n, char c) {
+                   for (size_t i = 0; i < n; ++i) if (s[i] == c) return s + i;
+                   return nullptr;
+               }
+               static constexpr bool eq(char a, char b) { return a == b; }
+               static constexpr bool lt(char a, char b) { return a < b; }
+               static constexpr int_type to_int_type(char c) { return static_cast<int_type>(static_cast<unsigned char>(c)); }
+               static constexpr char to_char_type(int_type i) { return static_cast<char>(i); }
+               static constexpr int_type eof() { return -1; }
+               static constexpr int_type not_eof(int_type i) { return i == eof() ? 0 : i; }
+               static constexpr bool eq_int_type(int_type a, int_type b) { return a == b; }
+           };
+       }
+#    endif
+#  endif
+#endif
+
+#endif

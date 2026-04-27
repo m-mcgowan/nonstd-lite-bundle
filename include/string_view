@@ -1,22 +1,35 @@
-// Polyfill <string_view> — transparent replacement for platforms missing it.
-// string_view requires C++17.
+// Polyfill <string_view> — strict by default.
+//
+// std::string_view is a C++17 feature. By default, this shim only makes
+// std::string_view available at C++17 or later. Below C++17, std::string_view
+// is intentionally NOT defined — use nonstd::string_view via
+// <nonstd/string_view.hpp> instead.
+//
+// Define NONSTD_LITE_PROMOTE_TO_STD to opt into pragmatic mode: inject
+// std::string_view at any C++ standard. (Subject to include-search ordering;
+// see README for caveats.)
 #ifndef NONSTD_POLYFILL_STRING_VIEW_SHIM
 #define NONSTD_POLYFILL_STRING_VIEW_SHIM
 
-#if defined(__has_include_next) && __cplusplus >= 201703L
+#if __cplusplus >= 201703L || defined(NONSTD_LITE_PROMOTE_TO_STD)
+#  if defined(__has_include_next) && __cplusplus >= 201703L
+#    if __has_include_next(<string_view>)
+#      include_next <string_view>
+#      define NONSTD_POLYFILL_STRING_VIEW_HAS_REAL 1
+#    endif
+#  endif
+#  ifndef NONSTD_POLYFILL_STRING_VIEW_HAS_REAL
+#    include "nonstd/string_view.hpp"
+#    if !defined(NONSTD_LITE_NO_STD_INJECTION)
+       namespace std {
+           using nonstd::string_view;
+           using nonstd::basic_string_view;
+       }
+#    endif
+#  endif
+#elif defined(__has_include_next)
 #  if __has_include_next(<string_view>)
 #    include_next <string_view>
-#    define NONSTD_POLYFILL_STRING_VIEW_HAS_REAL 1
-#  endif
-#endif
-
-#ifndef NONSTD_POLYFILL_STRING_VIEW_HAS_REAL
-#  include "nonstd/string_view.hpp"
-#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
-     namespace std {
-         using nonstd::string_view;
-         using nonstd::basic_string_view;
-     }
 #  endif
 #endif
 

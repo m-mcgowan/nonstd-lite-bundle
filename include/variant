@@ -1,33 +1,46 @@
-// Polyfill <variant> — transparent replacement for platforms missing it.
-// variant requires C++17.
+// Polyfill <variant> — strict by default.
+//
+// std::variant is a C++17 feature. By default, this shim only makes
+// std::variant available at C++17 or later. Below C++17, std::variant
+// is intentionally NOT defined — use nonstd::variant via
+// <nonstd/variant.hpp> instead.
+//
+// Define NONSTD_LITE_PROMOTE_TO_STD to opt into pragmatic mode: inject
+// std::variant at any C++ standard. (Subject to include-search ordering;
+// see README for caveats.)
 #ifndef NONSTD_POLYFILL_VARIANT_SHIM
 #define NONSTD_POLYFILL_VARIANT_SHIM
 
-#if defined(__has_include_next) && __cplusplus >= 201703L
+#if __cplusplus >= 201703L || defined(NONSTD_LITE_PROMOTE_TO_STD)
+#  if defined(__has_include_next) && __cplusplus >= 201703L
+#    if __has_include_next(<variant>)
+#      include_next <variant>
+#      define NONSTD_POLYFILL_VARIANT_HAS_REAL 1
+#    endif
+#  endif
+#  ifndef NONSTD_POLYFILL_VARIANT_HAS_REAL
+#    include "nonstd/variant.hpp"
+#    if !defined(NONSTD_LITE_NO_STD_INJECTION)
+       namespace std {
+           using nonstd::variant;
+           using nonstd::monostate;
+           using nonstd::variant_size;
+           using nonstd::variant_size_v;
+           using nonstd::variant_alternative;
+           using nonstd::variant_alternative_t;
+           using nonstd::get;
+           using nonstd::get_if;
+           using nonstd::holds_alternative;
+           using nonstd::visit;
+#          if variant_CONFIG_NO_EXCEPTIONS == 0
+               using nonstd::bad_variant_access;
+#          endif
+       }
+#    endif
+#  endif
+#elif defined(__has_include_next)
 #  if __has_include_next(<variant>)
 #    include_next <variant>
-#    define NONSTD_POLYFILL_VARIANT_HAS_REAL 1
-#  endif
-#endif
-
-#ifndef NONSTD_POLYFILL_VARIANT_HAS_REAL
-#  include "nonstd/variant.hpp"
-#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
-     namespace std {
-         using nonstd::variant;
-         using nonstd::monostate;
-         using nonstd::variant_size;
-         using nonstd::variant_size_v;
-         using nonstd::variant_alternative;
-         using nonstd::variant_alternative_t;
-         using nonstd::get;
-         using nonstd::get_if;
-         using nonstd::holds_alternative;
-         using nonstd::visit;
-#        if variant_CONFIG_NO_EXCEPTIONS == 0
-             using nonstd::bad_variant_access;
-#        endif
-     }
 #  endif
 #endif
 

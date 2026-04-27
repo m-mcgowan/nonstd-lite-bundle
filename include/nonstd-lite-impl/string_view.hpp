@@ -321,7 +321,9 @@ using std::operator<<;
 
 // Presence of C++ library features:
 
+#ifndef nssv_HAVE_STD_HASH
 #define nssv_HAVE_STD_HASH              nssv_CPP11_120
+#endif
 
 // Presence of compiler intrinsics:
 

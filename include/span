@@ -1,23 +1,37 @@
-// Polyfill <span> — transparent replacement for platforms missing it.
-// span requires C++20. Even if the header file exists (gcc 12+), it may
-// not define std::span at lower standards.
+// Polyfill <span> — strict by default.
+//
+// std::span is a C++20 feature. By default, this shim only makes std::span
+// available at C++20 or later (delegating to the real <span> when present,
+// or activating the polyfill when it's not). Below C++20, std::span is
+// intentionally NOT defined — use nonstd::span via <nonstd/span.hpp> instead.
+//
+// Define NONSTD_LITE_PROMOTE_TO_STD to opt into pragmatic mode: inject
+// std::span at any C++ standard. (Subject to include-search ordering;
+// see README for caveats.)
 #ifndef NONSTD_POLYFILL_SPAN_SHIM
 #define NONSTD_POLYFILL_SPAN_SHIM
 
-#if defined(__has_include_next) && __cplusplus >= 202002L
+#if __cplusplus >= 202002L || defined(NONSTD_LITE_PROMOTE_TO_STD)
+#  if defined(__has_include_next) && __cplusplus >= 202002L
+#    if __has_include_next(<span>)
+#      include_next <span>
+#      define NONSTD_POLYFILL_SPAN_HAS_REAL 1
+#    endif
+#  endif
+#  ifndef NONSTD_POLYFILL_SPAN_HAS_REAL
+#    include "nonstd/span.hpp"
+#    if !defined(NONSTD_LITE_NO_STD_INJECTION)
+       namespace std {
+           using nonstd::span;
+           using nonstd::dynamic_extent;
+       }
+#    endif
+#  endif
+#elif defined(__has_include_next)
+   // Below C++20 in strict mode: pass through to whatever else may exist
+   // on the include chain (toolchain default), but do not inject std::span.
 #  if __has_include_next(<span>)
 #    include_next <span>
-#    define NONSTD_POLYFILL_SPAN_HAS_REAL 1
-#  endif
-#endif
-
-#ifndef NONSTD_POLYFILL_SPAN_HAS_REAL
-#  include "nonstd/span.hpp"
-#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
-     namespace std {
-         using nonstd::span;
-         using nonstd::dynamic_extent;
-     }
 #  endif
 #endif
 

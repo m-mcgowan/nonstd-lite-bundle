@@ -1,22 +1,19 @@
-// optional_demo — use std::optional on any platform, even AVR
+// optional_demo — parse-or-fail with nonstd::optional on any platform.
 //
-// nonstd-lite-bundle provides std::optional on platforms where the
-// standard library header is missing. On platforms that already have it
-// (ESP32, modern STM32), this is zero overhead — the polyfill defers
-// to the real implementation.
-//
-// This example parses a simple integer from a string, returning an
-// optional to indicate success or failure.
+// std::optional is C++17. This example uses nonstd::optional via
+// <nonstd/optional.hpp>, which works at C++11+ on every platform. At C++17+
+// where the toolchain provides std::optional, nonstd::optional is just an
+// alias (zero overhead). At earlier standards, it's a drop-in polyfill.
 
-#include <optional>
+#include <nonstd/optional.hpp>
 
 // Parse a non-negative integer from a null-terminated string.
-// Returns std::nullopt on empty input or non-digit characters.
-std::optional<int> parse_int(const char* s) {
-    if (!s || *s == '\0') return std::nullopt;
+// Returns nonstd::nullopt on empty input or non-digit characters.
+nonstd::optional<int> parse_int(const char* s) {
+    if (!s || *s == '\0') return nonstd::nullopt;
     int result = 0;
     while (*s) {
-        if (*s < '0' || *s > '9') return std::nullopt;
+        if (*s < '0' || *s > '9') return nonstd::nullopt;
         result = result * 10 + (*s - '0');
         ++s;
     }

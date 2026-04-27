@@ -1,31 +1,31 @@
-// variant_demo — type-safe union with std::variant on any platform
+// variant_demo — type-safe sensor readings with nonstd::variant.
 //
-// std::variant is a type-safe alternative to C unions. It knows which
-// type it currently holds and prevents accessing the wrong one.
-// nonstd-lite-bundle provides it on platforms where the standard header
-// is missing.
+// std::variant is C++17. This example uses nonstd::variant via
+// <nonstd/variant.hpp>, which works at C++11+ on every platform. At C++17+
+// where the toolchain provides std::variant, nonstd::variant is just an
+// alias (zero overhead). At earlier standards, it's a drop-in polyfill.
 
-#include <variant>
+#include <nonstd/variant.hpp>
 
 // A sensor reading that can be one of several types.
 // Much safer than a C union + type tag.
-using SensorReading = std::variant<float, int, bool>;
+using SensorReading = nonstd::variant<float, int, bool>;
 
 const char* reading_type(const SensorReading& r) {
-    if (std::holds_alternative<float>(r)) return "float";
-    if (std::holds_alternative<int>(r))   return "int";
-    if (std::holds_alternative<bool>(r))  return "bool";
+    if (nonstd::holds_alternative<float>(r)) return "float";
+    if (nonstd::holds_alternative<int>(r))   return "int";
+    if (nonstd::holds_alternative<bool>(r))  return "bool";
     return "unknown";
 }
 
 void print_reading(const SensorReading& r) {
-    if (auto* f = std::get_if<float>(&r)) {
+    if (auto* f = nonstd::get_if<float>(&r)) {
         Serial.print(*f, 1);
         Serial.println(" (float)");
-    } else if (auto* i = std::get_if<int>(&r)) {
+    } else if (auto* i = nonstd::get_if<int>(&r)) {
         Serial.print(*i);
         Serial.println(" (int)");
-    } else if (auto* b = std::get_if<bool>(&r)) {
+    } else if (auto* b = nonstd::get_if<bool>(&r)) {
         Serial.println(*b ? "true (bool)" : "false (bool)");
     }
 }

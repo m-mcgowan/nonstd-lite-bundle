@@ -2,26 +2,26 @@
 
 C++ standard library polyfills for embedded platforms, bundled for easy use with Arduino and PlatformIO.
 
-Provides `optional`, `string_view`, `variant`, `span`, `expected`, `any`, and `byte` on platforms where the C++17/20/23 standard library headers are missing. Write standard C++ and it just works — on every platform.
+Provides `optional`, `string_view`, `variant`, `span`, `expected`, `any`, and `byte` as `nonstd::` types on every supported platform — including AVR — at C++11 and later. On platforms and standards where the real `std::` type exists, the `nonstd::` form is a zero-overhead alias for it.
 
 ## Quick Start
 
 ```cpp
-#include <optional>
-#include <string_view>
+#include <nonstd/optional.hpp>
+#include <nonstd/string_view.hpp>
 
-std::optional<int> parse_int(std::string_view s) {
-    if (s.empty()) return std::nullopt;
+nonstd::optional<int> parse_int(nonstd::string_view s) {
+    if (s.empty()) return nonstd::nullopt;
     int result = 0;
     for (auto c : s) {
-        if (c < '0' || c > '9') return std::nullopt;
+        if (c < '0' || c > '9') return nonstd::nullopt;
         result = result * 10 + (c - '0');
     }
     return result;
 }
 ```
 
-This code compiles unchanged on ESP32 (uses real `std::optional`), STM32 (uses real `std::optional`), and platforms with incomplete standard libraries (uses polyfill, injected into `std::`).
+This code compiles unchanged at C++11 through C++23 on every supported platform. At C++17+ where the toolchain provides `std::optional`, `nonstd::optional` is just an alias. On platforms or standards where it isn't, the polyfill activates transparently.
 
 ## Installation
 
@@ -34,33 +34,46 @@ lib_deps = nonstd-lite-bundle
 
 ## How It Works
 
-This library provides shim headers named `<optional>`, `<string_view>`, `<variant>`, `<span>`, `<expected>`, and `<any>`. When your code does `#include <optional>`:
-
-1. The compiler finds our shim header first (via the library include path)
-2. The shim checks if the real `<optional>` exists using `__has_include_next`
-3. **If it exists**: includes the real header — zero overhead, your code uses `std::optional` directly
-4. **If it doesn't**: includes the nonstd-lite polyfill and injects it into `namespace std`
-
-You write `std::optional`, `std::string_view`, etc. everywhere. The polyfill is invisible.
-
-### Disabling std:: injection
-
-If you prefer to use the `nonstd::` namespace explicitly (or encounter conflicts), define `NONSTD_LITE_NO_STD_INJECTION` before including any headers:
+The recommended pattern is to use the `nonstd::` namespace and include the per-type wrapper:
 
 ```cpp
-#define NONSTD_LITE_NO_STD_INJECTION
-#include <nonstd/optional.hpp>
-
-nonstd::optional<int> value = 42;  // explicit namespace
+#include <nonstd/optional.hpp>     // nonstd::optional<T>
+#include <nonstd/string_view.hpp>  // nonstd::string_view
+#include <nonstd/variant.hpp>      // nonstd::variant<Ts...>
+#include <nonstd/span.hpp>         // nonstd::span<T>
+#include <nonstd/expected.hpp>     // nonstd::expected<T, E>
+#include <nonstd/any.hpp>          // nonstd::any
+#include <nonstd/byte.hpp>         // nonstd::byte
 ```
+
+Each wrapper:
+
+1. Uses the real `std::` implementation when the toolchain has it at the current C++ standard (C++17 for `optional` / `string_view` / `variant` / `any`, C++20 for `span`, C++23 for `expected`).
+2. Activates the [nonstd-lite polyfill](https://github.com/martinmoene/nonstd-lite) (back to C++11) when it doesn't.
+3. Sets reasonable defaults for embedded toolchains (e.g. disabling `std::ostream` insertion for `string_view` on platforms without `<ostream>`).
+
+Your code always says `nonstd::optional`, `nonstd::span`, etc. The implementation switches under the hood.
+
+### Why not just `std::optional` everywhere?
+
+The bundle ships shim headers at `<optional>`, `<string_view>`, `<variant>`, `<span>`, `<any>`, and `<expected>` for users who want the "write `std::X` anywhere" experience. By default these are **strict**: each shim only makes `std::X` available at the C++ standard the feature was actually introduced in (C++17 / C++20 / C++23). At earlier standards, `std::X` is intentionally not defined — use `nonstd::X` instead.
+
+This avoids two foot-guns:
+
+- Pretending `std::span` exists at C++17 (it doesn't, in any standard).
+- Subtle silent-bypass cases where a competing library on the include path defines an empty `<span>` first, leaving your code thinking it has `std::span` when it doesn't.
+
+To opt into pragmatic mode (inject `std::X` at any standard, accepting the caveats), define `NONSTD_LITE_PROMOTE_TO_STD` before including any headers.
+
+To disable `std::` injection entirely (use only `nonstd::`), define `NONSTD_LITE_NO_STD_INJECTION`.
 
 ## Examples
 
 | Example | What it demonstrates |
 |---------|---------------------|
-| [optional_demo](examples/optional_demo/) | Parse-or-fail with `std::optional`, `value_or()` defaults |
+| [optional_demo](examples/optional_demo/) | Parse-or-fail with `nonstd::optional`, `value_or()` defaults |
 | [string_view_demo](examples/string_view_demo/) | Zero-allocation string operations, key-value parsing |
-| [variant_demo](examples/variant_demo/) | Type-safe sensor readings with `std::variant` |
+| [variant_demo](examples/variant_demo/) | Type-safe sensor readings with `nonstd::variant` |
 | [span_demo](examples/span_demo/) | Safe array views, subspans, size-aware buffer filling |
 
 ## Platform Compatibility
@@ -87,19 +100,20 @@ See **[Platform Setup Guide](docs/platform-setup.md)** for detailed per-platform
 
 ### AVR Setup
 
-AVR platforms (Arduino Uno, Nano Every) need [avr-libstdcpp](https://github.com/modm-io/avr-libstdcpp) to provide a C++ standard library. With avr-libstdcpp at C++17, `std::optional`, `std::string_view`, `std::variant` etc. work natively — no polyfill needed.
+AVR platforms (Arduino Uno, Nano Every) need [avr-libstdcpp](https://github.com/modm-io/avr-libstdcpp) to provide the C++ standard library headers. With avr-libstdcpp installed and the project at C++17, `<nonstd/optional.hpp>` and friends work natively — `nonstd::optional` resolves to `std::optional`, the polyfill stays inert.
 
 **PlatformIO:**
 ```ini
 lib_deps =
-    https://github.com/modm-io/avr-libstdcpp.git
+    https://github.com/m-mcgowan/avr-libstdcpp.git#add-library-json
+    nonstd-lite-bundle
 build_unflags = -std=gnu++11
 build_flags = -std=gnu++17
 ```
 
 **Arduino IDE:** Install avr-libstdcpp as a ZIP library and set `-std=gnu++17` via `platform.local.txt`.
 
-nonstd-lite-bundle is only needed on AVR if you want to write code at C++11/14 that uses C++17 vocabulary types via the `nonstd::` namespace. For most users, avr-libstdcpp alone is sufficient.
+> **Note:** The bundle works on AVR for the full set of types — `nonstd::span`, `nonstd::expected`, etc. — even at C++17 where avr-libstdcpp doesn't ship those. The bundle's wrappers smooth over toolchain gaps (disabling `std::ostream` insertion in `string_view`, supplying a minimal `<exception>`, etc.).
 
 ## For Library Authors
 
@@ -114,11 +128,7 @@ Add this as a dependency so your library compiles on every platform:
 }
 ```
 
-Then use standard `std::` types in your API — `std::optional<T>`, `std::string_view`, `std::span<T>`. On platforms with full C++17 support, the polyfill is never activated. On platforms without, it kicks in automatically.
-
-### Using nonstd:: directly
-
-You can also include the nonstd-lite headers directly if you prefer explicit namespacing:
+Use `nonstd::` types in your public API:
 
 ```cpp
 #include <nonstd/optional.hpp>
@@ -127,7 +137,9 @@ You can also include the nonstd-lite headers directly if you prefer explicit nam
 nonstd::optional<int> find(nonstd::string_view key);
 ```
 
-The `nonstd::` types auto-alias to `std::` when the real implementation is available.
+This works at C++11 and later on every platform. On C++17+ with a real `std::optional`/`std::string_view` available, the `nonstd::` form is an alias — clients can pass `std::optional<int>` to your API for free. Below C++17, your library still compiles and works using the polyfill.
+
+If you'd rather expose `std::optional` directly in your public API and require clients at C++17+, do that — the bundle's strict-mode shims (`<optional>`, `<string_view>`, etc.) make `std::optional` available wherever the toolchain provides it, and it's intentionally absent at lower standards so your API contract stays honest.
 
 ## Credits
 
@@ -146,6 +158,10 @@ This library is a convenience bundle of **[Martin Moene's](https://github.com/ma
 ## Updating
 
 Run `scripts/update-headers.sh` to check for and download the latest upstream versions. Use `--check` to only report available updates without downloading.
+
+## Contributing
+
+See [docs/dev.md](docs/dev.md) for how to regenerate the compatibility matrix locally and iterate on a single platform/example combo.
 
 ## License
 

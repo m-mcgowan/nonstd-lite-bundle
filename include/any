@@ -1,26 +1,38 @@
-// Polyfill <any> — transparent replacement for platforms missing it.
-// any requires C++17.
+// Polyfill <any> — strict by default.
+//
+// std::any is a C++17 feature. By default, this shim only makes std::any
+// available at C++17 or later. Below C++17, std::any is intentionally NOT
+// defined — use nonstd::any via <nonstd/any.hpp> instead.
+//
+// Define NONSTD_LITE_PROMOTE_TO_STD to opt into pragmatic mode: inject
+// std::any at any C++ standard. (Subject to include-search ordering;
+// see README for caveats.)
 #ifndef NONSTD_POLYFILL_ANY_SHIM
 #define NONSTD_POLYFILL_ANY_SHIM
 
-#if defined(__has_include_next) && __cplusplus >= 201703L
+#if __cplusplus >= 201703L || defined(NONSTD_LITE_PROMOTE_TO_STD)
+#  if defined(__has_include_next) && __cplusplus >= 201703L
+#    if __has_include_next(<any>)
+#      include_next <any>
+#      define NONSTD_POLYFILL_ANY_HAS_REAL 1
+#    endif
+#  endif
+#  ifndef NONSTD_POLYFILL_ANY_HAS_REAL
+#    include "nonstd/any.hpp"
+#    if !defined(NONSTD_LITE_NO_STD_INJECTION)
+       namespace std {
+           using nonstd::any;
+           using nonstd::any_cast;
+           using nonstd::make_any;
+#          if any_CONFIG_NO_EXCEPTIONS == 0
+               using nonstd::bad_any_cast;
+#          endif
+       }
+#    endif
+#  endif
+#elif defined(__has_include_next)
 #  if __has_include_next(<any>)
 #    include_next <any>
-#    define NONSTD_POLYFILL_ANY_HAS_REAL 1
-#  endif
-#endif
-
-#ifndef NONSTD_POLYFILL_ANY_HAS_REAL
-#  include "nonstd/any.hpp"
-#  if !defined(NONSTD_LITE_NO_STD_INJECTION)
-     namespace std {
-         using nonstd::any;
-         using nonstd::any_cast;
-         using nonstd::make_any;
-#        if any_CONFIG_NO_EXCEPTIONS == 0
-             using nonstd::bad_any_cast;
-#        endif
-     }
 #  endif
 #endif
 

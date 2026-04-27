@@ -45,6 +45,20 @@ for entry in "${LIBS[@]}"; do
         if [ "$CHECK_ONLY" = false ]; then
             url="https://raw.githubusercontent.com/martinmoene/${lib}/${latest}/include/nonstd/${header}"
             curl -sL "$url" -o "include/nonstd-lite-impl/${header}"
+            # Bundle patch: guard nssv_HAVE_STD_HASH so wrapper can disable
+            # the hash<> specialization on platforms without std::string (AVR).
+            if [ "$lib" = "string-view-lite" ]; then
+                python3 - "include/nonstd-lite-impl/${header}" <<'PYEOF'
+import sys, re
+p = sys.argv[1]
+s = open(p).read()
+needle = '#define nssv_HAVE_STD_HASH              nssv_CPP11_120'
+guarded = '#ifndef nssv_HAVE_STD_HASH\n#define nssv_HAVE_STD_HASH              nssv_CPP11_120\n#endif'
+if needle in s and guarded not in s:
+    s = s.replace(needle, guarded)
+    open(p, 'w').write(s)
+PYEOF
+            fi
             UPDATED+=("$lib:${latest#v}")
         fi
     fi

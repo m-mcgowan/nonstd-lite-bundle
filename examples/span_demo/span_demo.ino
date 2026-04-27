@@ -1,22 +1,27 @@
-// span_demo — safe array views with std::span on any platform
+// span_demo — safe array views with nonstd::span on any platform.
 //
-// std::span is a non-owning view over a contiguous sequence of elements.
-// It replaces the error-prone (pointer, length) pattern with a single
-// object that knows its size. nonstd-lite-bundle provides it on platforms
-// where the standard header is missing.
+// std::span is a C++20 feature. This example uses nonstd::span via
+// <nonstd/span.hpp>, which works at C++11 and later on every platform.
+// At C++20+ where the toolchain supports it, nonstd::span is just an
+// alias for std::span (zero overhead). At earlier standards, it's a
+// drop-in polyfill with the same interface.
+//
+// Why not <span> and std::span? Below C++20, std::span isn't a standard
+// type — providing it would be a non-conforming pretense. Use nonstd::span
+// (or alias it locally) to keep your code portable across standards.
 
-#include <span>
+#include <nonstd/span.hpp>
 
 // Process a buffer without knowing its storage — could be a stack array,
 // heap buffer, or std::array. The span carries the size.
-int sum(std::span<const int> values) {
+int sum(nonstd::span<const int> values) {
     int total = 0;
     for (auto v : values) total += v;
     return total;
 }
 
 // Fill a buffer via span — the callee can't accidentally overflow.
-void fill_sequence(std::span<int> buf) {
+void fill_sequence(nonstd::span<int> buf) {
     for (size_t i = 0; i < buf.size(); ++i) {
         buf[i] = static_cast<int>(i + 1);
     }
@@ -34,7 +39,7 @@ void setup() {
     Serial.println(sum(readings));  // prints 150
 
     // span carries the size
-    std::span<int> view(readings);
+    nonstd::span<int> view(readings);
     Serial.print("Size: ");
     Serial.println(static_cast<int>(view.size()));
 

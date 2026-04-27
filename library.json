@@ -25,5 +25,13 @@
     "build": {
         "includeDir": "include"
     },
+    "export": {
+        "exclude": [
+            ".work",
+            ".pio",
+            ".github",
+            ".claude"
+        ]
+    },
     "headers": "nonstd-lite.hpp"
 }
